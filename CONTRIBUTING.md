@@ -47,6 +47,20 @@ A pull request should:
 - cite relevant files and lines when describing implementation details;
 - avoid including unrelated formatting or dependency changes.
 
+## Releases
+
+After CI passes on `main`, the `Release` job tags the next version and publishes
+it. The commit type on `main` decides the version:
+
+| Commit | Release |
+| --- | --- |
+| Breaking change, such as `feat!:` | Major |
+| `feat` | Minor |
+| `fix`, `perf`, `revert` | Patch |
+| Anything else | None |
+
+To release a specific version, run the `Create Tag` workflow on `main`.
+
 ## Developer Certificate of Origin
 
 Every commit must include a `Signed-off-by` trailer to certify agreement with

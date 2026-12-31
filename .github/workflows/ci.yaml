@@ -157,6 +157,69 @@ jobs:
           echo "Some checks have failed!"
           exit 1
 
+  # Tags the next version if main has unreleased commits that need a release, then
+  # starts this workflow on the tag, where the publish job creates the release.
+  release:
+    name: Release
+    if: github.repository_owner == 'jkroepke' && github.ref == 'refs/heads/main'
+    needs:
+      - build
+      - lint
+      - goreleaser
+      - super-lint
+    runs-on: ubuntu-26.04
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      actions: write # start CI on the new tag
+      contents: write # push the tag
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: 'true' # the tag is pushed with git
+
+      # CI runs can finish out of order. An older commit can't see the tag of a
+      # newer one, so only the run on the latest commit creates a release.
+      - name: Check for newer commits
+        id: main
+        run: |
+          latest=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main is at $latest, the CI run on that commit creates the release"
+          fi
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Tag the next version
+        if: steps.main.outputs.latest == 'true'
+        uses: SemRels/semrel@b7b407d697afdfe21b323d445c61456d88d0dd88 # v0.32.1
+
+      # Looks at the tag on this commit instead of the semrel output, so that
+      # re-running a job that failed after tagging still starts the release.
+      - name: Start CI on the new tag
+        if: steps.main.outputs.latest == 'true'
+        run: |
+          tag=$(git tag --points-at HEAD --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          if [[ -z "$tag" ]]; then
+            echo "Nothing to release"
+            exit 0
+          fi
+
+          # A tag pushed with GITHUB_TOKEN does not start CI, but a workflow_dispatch does.
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh workflow run ci.yaml --ref "$tag"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+
   publish:
     name: Publish package
     if: >-
