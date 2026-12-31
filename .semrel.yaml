@@ -7,6 +7,8 @@ schemaVersion: 1
 branches:
   - name: main
 tagPrefix: v
+# Renovate uses fix(deps) for direct Go dependencies. Indirect ones and the Go
+# version are chore(deps), which releases nothing.
 rules:
   - type: feat
     bump: minor
@@ -15,9 +17,6 @@ rules:
   - type: perf
     bump: patch
   - type: revert
-    bump: patch
-  - type: chore
-    scope: deps
     bump: patch
 # The release notes come from GitHub, so semrel only creates the tag.
 commit_changelog: false

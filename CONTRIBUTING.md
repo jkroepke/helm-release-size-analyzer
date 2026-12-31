@@ -56,7 +56,7 @@ it. The commit type on `main` decides the version:
 | --- | --- |
 | Breaking change, such as `feat!:` | Major |
 | `feat` | Minor |
-| `fix`, `perf`, `revert`, `chore(deps)` | Patch |
+| `fix`, `perf`, `revert` | Patch |
 | Anything else | None |
 
 To release a specific version, run the `Create Tag` workflow on `main`.
