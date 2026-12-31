@@ -9,6 +9,33 @@
       "matchPackageNames": [
         "*"
       ]
+    },
+    {
+      "description": "Helm v4.3 does not compile with Kubernetes v0.38. Remove this rule and the next two once Helm supports it.",
+      "matchDatasources": ["go"],
+      "matchPackageNames": [
+        "k8s.io/api",
+        "k8s.io/apiextensions-apiserver",
+        "k8s.io/apimachinery",
+        "k8s.io/apiserver",
+        "k8s.io/cli-runtime",
+        "k8s.io/client-go",
+        "k8s.io/component-base",
+        "k8s.io/kubectl"
+      ],
+      "allowedVersions": "<0.38.0"
+    },
+    {
+      "description": "Newer versions need a kube-openapi that does not compile with Kubernetes v0.37",
+      "matchDatasources": ["go"],
+      "matchPackageNames": ["sigs.k8s.io/kustomize/**"],
+      "allowedVersions": "<0.21.3"
+    },
+    {
+      "description": "Newer commits do not compile with Kubernetes v0.37",
+      "matchDatasources": ["go"],
+      "matchPackageNames": ["k8s.io/kube-openapi"],
+      "enabled": false
     }
   ]
 }
